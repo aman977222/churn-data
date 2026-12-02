@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChurnPulse AI — Customer Churn Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="frontend/css/style.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18" />
+            <path d="M7 14l4-4 4 3 5-6" />
+          </svg>
+        </div>
+        <div>
+          <h1>ChurnPulse AI</h1>
+          <p class="brand-sub">Telecom Customer Churn Prediction • Logistic Regression</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div id="apiStatus" class="status-pill status-checking" role="status" aria-live="polite">
+          <span class="status-dot"></span>
+          <span id="apiStatusText">Loading exported model…</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- KPI Strip -->
+    <section class="kpi-grid" aria-label="Dataset and model metrics">
+      <article class="kpi-card">
+        <span class="kpi-label">Model Algorithm</span>
+        <strong class="kpi-value" id="kpiModelType">Logistic Regression</strong>
+        <span class="kpi-meta" id="kpiModelFile">lg_churn_model.pkl</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Test Set Accuracy</span>
+        <strong class="kpi-value accent-cyan" id="kpiAccuracy">—</strong>
+        <span class="kpi-meta">80/20 Train-Test Split</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Dataset Records</span>
+        <strong class="kpi-value" id="kpiTotalCustomers">—</strong>
+        <span class="kpi-meta" id="kpiChurnRate">Baseline churn: —</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Avg Customer Tenure</span>
+        <strong class="kpi-value" id="kpiAvgTenure">—</strong>
+        <span class="kpi-meta" id="kpiAvgCharges">Avg Total Charges: —</span>
+      </article>
+    </section>
+
+    <!-- Main Predictor Workspace -->
+    <section class="workspace-grid">
+      <!-- Input Form Card -->
+      <div class="card form-card">
+        <div class="card-header">
+          <div>
+            <h2>Customer Profile</h2>
+            <p class="card-subtitle">Enter customer attributes to run instant client-side churn prediction.</p>
+          </div>
+          <div class="preset-bar" aria-label="Quick sample profiles">
+            <span class="preset-label">Presets:</span>
+            <button type="button" class="btn-chip" data-preset="high_risk">High Risk</button>
+            <button type="button" class="btn-chip" data-preset="loyal">Loyal</button>
+            <button type="button" class="btn-chip" data-preset="sample_row">Sample #1</button>
+          </div>
+        </div>
+
+        <form id="churnForm" novalidate>
+          <div class="form-section">
+            <h3 class="section-title">Demographics</h3>
+            <div class="field-grid-2">
+              <div class="field-group">
+                <label class="field-label">Gender</label>
+                <div class="segmented" role="radiogroup" aria-label="Gender">
+                  <label class="seg-option">
+                    <input type="radio" name="gender" value="Female" checked />
+                    <span>Female</span>
+                  </label>
+                  <label class="seg-option">
+                    <input type="radio" name="gender" value="Male" />
+                    <span>Male</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Senior Citizen</label>
+                <div class="segmented" role="radiogroup" aria-label="Senior Citizen">
+                  <label class="seg-option">
+                    <input type="radio" name="SeniorCitizen" value="0" checked />
+                    <span>No</span>
+                  </label>
+                  <label class="seg-option">
+                    <input type="radio" name="SeniorCitizen" value="1" />
+                    <span>Yes</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Partner</label>
+                <div class="segmented" role="radiogroup" aria-label="Partner">
+                  <label class="seg-option">
+                    <input type="radio" name="Partner" value="Yes" checked />
+                    <span>Yes</span>
+                  </label>
+                  <label class="seg-option">
+                    <input type="radio" name="Partner" value="No" />
+                    <span>No</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Dependents</label>
+                <div class="segmented" role="radiogroup" aria-label="Dependents">
+                  <label class="seg-option">
+                    <input type="radio" name="Dependents" value="No" checked />
+                    <span>No</span>
+                  </label>
+                  <label class="seg-option">
+                    <input type="radio" name="Dependents" value="Yes" />
+                    <span>Yes</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3 class="section-title">Services &amp; Tenure</h3>
+            <div class="field-grid-2">
+              <div class="field-group">
+                <label class="field-label">Phone Service</label>
+                <div class="segmented" role="radiogroup" aria-label="Phone Service">
+                  <label class="seg-option">
+                    <input type="radio" name="PhoneService" value="Yes" checked />
+                    <span>Yes</span>
+                  </label>
+                  <label class="seg-option">
+                    <input type="radio" name="PhoneService" value="No" />
+                    <span>No</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="MultipleLines">Multiple Lines</label>
+                <select id="MultipleLines" name="MultipleLines" class="select-input">
+                  <option value="No">No</option>
+                  <option value="Yes">Yes</option>
+                  <option value="No phone service">No phone service</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-group" style="margin-top: 14px;">
+              <div class="label-row">
+                <label class="field-label" for="tenureInput">Tenure (Months)</label>
+                <span class="hint-text">0 – 72+ months</span>
+              </div>
+              <div class="range-row">
+                <input
+                  type="range"
+                  id="tenureRange"
+                  min="0"
+                  max="72"
+                  step="1"
+                  value="12"
+                  aria-label="Tenure slider"
+                />
+                <input
+                  type="number"
+                  id="tenureInput"
+                  name="tenure"
+                  class="number-input compact-num"
+                  min="0"
+                  max="120"
+                  step="1"
+                  value="12"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h3 class="section-title">Contract &amp; Billing</h3>
+            <div class="field-group">
+              <label class="field-label">Contract Type</label>
+              <div class="segmented segmented-3" role="radiogroup" aria-label="Contract Type">
+                <label class="seg-option">
+                  <input type="radio" name="Contract" value="Month-to-month" checked />
+                  <span>Month-to-month</span>
+                </label>
+                <label class="seg-option">
+                  <input type="radio" name="Contract" value="One year" />
+                  <span>One year</span>
+                </label>
+                <label class="seg-option">
+                  <input type="radio" name="Contract" value="Two year" />
+                  <span>Two year</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="field-group" style="margin-top: 14px;">
+              <div class="label-row">
+                <label class="field-label" for="totalChargesInput">Total Charges (USD)</label>
+                <button type="button" id="estimateChargesBtn" class="link-btn">
+                  Estimate from tenure
+                </button>
+              </div>
+              <div class="currency-wrap">
+                <span class="currency-prefix">$</span>
+                <input
+                  type="number"
+                  id="totalChargesInput"
+                  name="TotalCharges"
+                  class="number-input with-prefix"
+                  min="0"
+                  step="0.01"
+                  value="750.00"
+                  placeholder="e.g. 1245.50"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+
+          <div id="formError" class="error-banner" hidden role="alert"></div>
+
+          <div class="form-actions">
+            <button type="submit" id="predictBtn" class="btn-primary">
+              <span class="btn-spinner" id="btnSpinner" hidden></span>
+              <span id="predictBtnText">Predict Churn Risk</span>
+            </button>
+            <button type="button" id="resetBtn" class="btn-secondary">Reset</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Result & Explainability Card -->
+      <div class="card result-card">
+        <div class="card-header">
+          <div>
+            <h2>Prediction Analysis</h2>
+            <p class="card-subtitle">Real-time probability &amp; feature driver breakdown</p>
+          </div>
+          <span id="riskBadge" class="risk-badge risk-neutral">Awaiting Input</span>
+        </div>
+
+        <!-- Empty State -->
+        <div id="resultEmpty" class="result-empty">
+          <div class="empty-illustration" aria-hidden="true">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v4l3 2" />
+            </svg>
+          </div>
+          <h3>Ready to Predict</h3>
+          <p>
+            Configure the customer profile on the left or pick a preset, then click
+            <strong>Predict Churn Risk</strong> to compute churn probability using the exported Logistic Regression model.
+          </p>
+        </div>
+
+        <!-- Live Result Body -->
+        <div id="resultBody" class="result-body" hidden>
+          <div class="gauge-section">
+            <div class="gauge-wrap">
+              <svg class="gauge-svg" viewBox="0 0 220 130" aria-hidden="true">
+                <path
+                  class="gauge-track"
+                  d="M 25 110 A 85 85 0 0 1 195 110"
+                  fill="none"
+                  stroke-width="16"
+                  stroke-linecap="round"
+                />
+                <path
+                  id="gaugeArc"
+                  class="gauge-fill"
+                  d="M 25 110 A 85 85 0 0 1 195 110"
+                  fill="none"
+                  stroke-width="16"
+                  stroke-linecap="round"
+                  stroke-dasharray="267"
+                  stroke-dashoffset="267"
+                />
+              </svg>
+              <div class="gauge-center">
+                <span class="gauge-percent" id="churnProbText">0%</span>
+                <span class="gauge-caption">Churn Probability</span>
+              </div>
+            </div>
+
+            <div class="verdict-box">
+              <div class="verdict-label-row">
+                <span class="verdict-tag">Model Verdict</span>
+                <strong id="verdictTitle" class="verdict-title">—</strong>
+              </div>
+              <div class="prob-split">
+                <div class="prob-pill">
+                  <span>Retention Likelihood</span>
+                  <strong id="retentionProbText">—</strong>
+                </div>
+                <div class="prob-pill">
+                  <span>Churn Likelihood</span>
+                  <strong id="churnProbSide">—</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="explain-section">
+            <h3>Key Feature Drivers (Log-Odds Impact)</h3>
+            <p class="explain-note">
+              Shows how each attribute pushed this customer's prediction toward Churn (red) or Retention (green).
+            </p>
+            <div id="contributionsList" class="contributions-list"></div>
+          </div>
+
+          <div class="tips-section">
+            <h3>Recommended Retention Actions</h3>
+            <ul id="recommendationsList" class="tips-list"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Analytics & History -->
+    <section class="insights-grid">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Contract Churn Benchmarks</h2>
+            <p class="card-subtitle">Observed churn rate across contract types in <code>churn.csv</code></p>
+          </div>
+        </div>
+        <div id="contractChart" class="contract-chart">
+          <p class="muted-text">Loading dataset statistics…</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Session Prediction History</h2>
+            <p class="card-subtitle">Click any past run to reload its inputs into the form</p>
+          </div>
+          <button type="button" id="clearHistoryBtn" class="btn-chip" hidden>Clear</button>
+        </div>
+        <div id="historyContainer" class="history-container">
+          <p class="muted-text">No predictions run in this session yet.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="frontend/js/model_data.js"></script>
+  <script src="frontend/js/app.js"></script>
+</body>
+</html>
